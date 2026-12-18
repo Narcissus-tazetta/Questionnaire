@@ -1,11 +1,11 @@
 import type { Env } from "../config";
-import { getConfig, resolveParticipants, upsertConfig } from "../db/queries";
+import { getConfig, upsertConfig } from "../db/queries";
 import { editOriginal } from "../discord/rest";
 import { deferEphemeral, ephemeral } from "../discord/responses";
 import { actorId, hasManageGuild, optionValue, type Interaction } from "../discord/types";
 import { armScheduler } from "../scheduler/drawScheduler";
 import { runDraw, type DrawResult } from "../services/drawService";
-import { cancel, entry, status, toggleAuto } from "../services/entryService";
+import { cancel, currentParticipants, entry, status, toggleAuto } from "../services/entryService";
 import { isValidDrawTime, nextDrawDateJST } from "../util/jst";
 import { logger } from "../util/logger";
 import { fill, messages } from "../messages";
@@ -129,7 +129,7 @@ async function describeParticipants(env: Env): Promise<string> {
   if (!cfg) return messages.common.notSetupShort;
 
   const date = nextDrawDateJST();
-  const people = await resolveParticipants(env.DB, env.GUILD_ID, date);
+  const people = await currentParticipants(env, date);
   if (people.length === 0) {
     return fill(messages.participants.empty, { date });
   }

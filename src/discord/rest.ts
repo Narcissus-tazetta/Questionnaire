@@ -1,13 +1,13 @@
 import { DISCORD_API, type Env } from "../config";
 import { logger } from "../util/logger";
 
-async function call(
+async function request(
   env: Env,
   method: string,
   path: string,
   body?: unknown,
 ): Promise<Response> {
-  const res = await fetch(`${DISCORD_API}${path}`, {
+  return fetch(`${DISCORD_API}${path}`, {
     method,
     headers: {
       authorization: `Bot ${env.DISCORD_TOKEN}`,
@@ -15,6 +15,26 @@ async function call(
     },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
+}
+
+export async function isGuildMember(env: Env, userId: string): Promise<boolean> {
+  const res = await request(env, "GET", `/guilds/${env.GUILD_ID}/members/${userId}`);
+  if (res.ok) {
+    await res.body?.cancel();
+    return true;
+  }
+  const { code } = await res.json<{ code: number }>();
+  if (res.status === 404 && code === 10007) return false;
+  throw new Error(`Discord member lookup failed (HTTP ${res.status}, code ${code})`);
+}
+
+async function call(
+  env: Env,
+  method: string,
+  path: string,
+  body?: unknown,
+): Promise<Response> {
+  const res = await request(env, method, path, body);
   if (!res.ok) {
     const text = await res.text().catch(() => "");
     logger.error("Discord API error", { method, path, status: res.status, body: text });

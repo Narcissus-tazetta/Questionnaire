@@ -5,7 +5,6 @@ import {
   getLatestResultBefore,
   getResult,
   insertResult,
-  resolveParticipants,
   setResultMessageId,
   updateResult,
   type DailyResult,
@@ -15,6 +14,7 @@ import { addRole, editMessage, postMessage, removeRole } from "../discord/rest";
 import { fill, messages } from "../messages";
 import { currentDrawDateJST, daysSinceJST } from "../util/jst";
 import { logger } from "../util/logger";
+import { currentParticipants } from "./entryService";
 import { randomPick, weightedPick } from "../util/random";
 
 export type DrawMode = "auto" | "manual" | "reroll";
@@ -154,7 +154,7 @@ export async function runDraw(env: Env, mode: DrawMode): Promise<DrawResult> {
 
   logger.info("Draw started", { guild: env.GUILD_ID, date, mode });
 
-  const entries = (await resolveParticipants(env.DB, env.GUILD_ID, date)).map((p) => p.userId);
+  const entries = (await currentParticipants(env, date)).map((p) => p.userId);
   // Whoever currently wears the role: the previous draw's winner. No-volunteer
   // draws strip it, so the latest earlier result alone identifies the holder.
   const roleHolderId =

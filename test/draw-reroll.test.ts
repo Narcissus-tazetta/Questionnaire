@@ -19,6 +19,7 @@ const rec = (fn: string) => (...args: unknown[]) => {
 };
 
 mock.module("../src/discord/rest", () => ({
+  isGuildMember: async (_env: unknown, id: string) => id !== "departed",
   addRole: rec("addRole"),
   removeRole: rec("removeRole"),
   postMessage: rec("postMessage"),
@@ -243,3 +244,13 @@ function yesterday(): string {
     new Date(Date.now() - 86400000),
   );
 }
+
+test("departed volunteers cannot win a draw or reroll", async () => {
+  const env = makeEnv();
+  await setup(env);
+  await addAuto(env.DB, "g", "departed");
+  expect(await runDraw(env, "auto")).toEqual({ status: "no_entries" });
+  await addDailyEntry(env.DB, "g", isoDate(), "A");
+  expect(await runDraw(env, "manual")).toEqual({ status: "drawn", winnerId: "A" });
+  expect(await runDraw(env, "reroll")).toEqual({ status: "reroll_no_candidates", winnerId: "A" });
+});

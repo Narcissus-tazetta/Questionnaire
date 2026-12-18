@@ -10,7 +10,10 @@ import {
   removeAuto,
   removeDailyEntry,
   removeExclusion,
+  resolveParticipants,
+  type Participant,
 } from "../db/queries";
+import { isGuildMember } from "../discord/rest";
 import { nextDrawDateJST } from "../util/jst";
 import { logger } from "../util/logger";
 import { fill, messages } from "../messages";
@@ -121,4 +124,13 @@ export async function status(env: Env, userId: string): Promise<string> {
     joinState,
     autoState: auto ? messages.status.autoOn : messages.status.autoOff,
   });
+}
+
+export async function currentParticipants(env: Env, date: string): Promise<Participant[]> {
+  const registered = await resolveParticipants(env.DB, env.GUILD_ID, date);
+  const members: Participant[] = [];
+  for (const person of registered) {
+    if (await isGuildMember(env, person.userId)) members.push(person);
+  }
+  return members;
 }
